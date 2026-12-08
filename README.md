@@ -1,4 +1,4 @@
-<p align="center"><img src="packaging/urlmenu.svg" width="128" alt=""></p>
+<p align="center"><img src=".github/social-preview.png" alt="urlmenu"></p>
 
 # urlmenu
 
