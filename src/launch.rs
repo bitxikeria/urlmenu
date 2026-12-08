@@ -51,7 +51,7 @@ pub fn report(message: &str) {
     eprintln!("urlmenu: {message}");
     if !std::io::stderr().is_terminal() {
         let _ = Command::new("notify-send")
-            .args(["urlmenu", message])
+            .args(["-i", "urlmenu", "urlmenu", message])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn();
