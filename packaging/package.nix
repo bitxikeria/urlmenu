@@ -34,6 +34,7 @@ rustPlatform.buildRustPackage {
       --zsh packaging/completions/_urlmenu
     install -Dm644 packaging/urlmenu.desktop -t $out/share/applications
     install -Dm644 packaging/urlmenu.svg -t $out/share/icons/hicolor/scalable/apps
+    install -Dm644 packaging/urlmenu.png -t $out/share/icons/hicolor/64x64/apps
     install -Dm644 config.sample.toml -t $out/share/doc/urlmenu
   '';
 

@@ -131,15 +131,26 @@ fn previous_file(paths: &Paths) -> PathBuf {
 
 const DESKTOP_ID: &str = "urlmenu.desktop";
 
-const ICON: &str = include_str!("../packaging/urlmenu.svg");
+/// The SVG for scalable lookups, the PNG for daemons that only resolve sized
+/// icon directories (mako).
+const ICONS: [(&str, &[u8]); 2] = [
+    (
+        "icons/hicolor/scalable/apps/urlmenu.svg",
+        include_bytes!("../packaging/urlmenu.svg"),
+    ),
+    (
+        "icons/hicolor/64x64/apps/urlmenu.png",
+        include_bytes!("../packaging/urlmenu.png"),
+    ),
+];
 
-fn icon_file(paths: &Paths) -> PathBuf {
-    paths
-        .data_home
-        .join("icons/hicolor/scalable/apps/urlmenu.svg")
+fn icon_files(paths: &Paths) -> impl Iterator<Item = (PathBuf, &'static [u8])> + '_ {
+    ICONS
+        .iter()
+        .map(|(rel, content)| (paths.data_home.join(rel), *content))
 }
 
-fn write(file: &Path, content: &str) -> Result<(), String> {
+fn write(file: &Path, content: impl AsRef<[u8]>) -> Result<(), String> {
     std::fs::create_dir_all(file.parent().ok_or("bad path")?)
         .map_err(|e| format!("{}: {e}", file.display()))?;
     std::fs::write(file, content).map_err(|e| format!("{}: {e}", file.display()))?;
@@ -235,7 +246,9 @@ fn setup_handler(paths: &Paths, print: bool) -> Result<(), String> {
     if print {
         if let Some((file, entry)) = &user_entry {
             println!("# {}\n{entry}", file.display());
-            println!("# {}\n<svg …>\n", icon_file(paths).display());
+            for (icon, _) in icon_files(paths) {
+                println!("# {}\n<icon …>\n", icon.display());
+            }
         }
         return xdg_mime(&args, true);
     }
@@ -245,7 +258,9 @@ fn setup_handler(paths: &Paths, print: bool) -> Result<(), String> {
     write(&previous, &text)?;
     if let Some((file, entry)) = &user_entry {
         write(file, entry)?;
-        write(&icon_file(paths), ICON)?;
+        for (icon, content) in icon_files(paths) {
+            write(&icon, content)?;
+        }
     }
     xdg_mime(&args, false)?;
     println!(
@@ -271,7 +286,9 @@ fn undo_handler(paths: &Paths, print: bool) -> Result<(), String> {
         );
     }
     remove(&desktop_file(paths), print)?;
-    remove(&icon_file(paths), print)?;
+    for (icon, _) in icon_files(paths) {
+        remove(&icon, print)?;
+    }
     remove(&previous, print)
 }
 

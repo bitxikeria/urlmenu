@@ -168,6 +168,7 @@ Build with `cargo build --release --locked` (Rust 1.88 or later). `cargo test` n
 | `target/release/urlmenu` | `/usr/bin/urlmenu` |
 | `packaging/urlmenu.desktop` | `/usr/share/applications/urlmenu.desktop` |
 | `packaging/urlmenu.svg` | `/usr/share/icons/hicolor/scalable/apps/urlmenu.svg` |
+| `packaging/urlmenu.png` | `/usr/share/icons/hicolor/64x64/apps/urlmenu.png` |
 | `packaging/man/*.1` | `/usr/share/man/man1/` |
 | `packaging/completions/urlmenu.bash` | `/usr/share/bash-completion/completions/urlmenu` |
 | `packaging/completions/urlmenu.fish` | `/usr/share/fish/vendor_completions.d/urlmenu.fish` |
