@@ -39,9 +39,12 @@ impl Launcher for Rofi {
         let mut cmd = Command::new("rofi");
         cmd.args(["-show", MODE, "-modi", &modi])
             .args([&format!("-display-{MODE}"), opts.msg.browsers])
-            .args(["-kb-custom-1", &self.shortcuts.open_in_private_window]);
+            .args([
+                "-kb-custom-1",
+                &rofi_keys(&self.shortcuts.open_in_private_window),
+            ]);
         if menu.copy {
-            cmd.args(["-kb-custom-2", &self.shortcuts.copy_link]);
+            cmd.args(["-kb-custom-2", &rofi_keys(&self.shortcuts.copy_link)]);
         }
         if opts.icons {
             cmd.arg("-show-icons");
@@ -73,6 +76,31 @@ fn result_path() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
         .join(format!("urlmenu-{}.choice", std::process::id()))
+}
+
+/// rofi matches the keysym that Shift produces, with Shift consumed:
+/// `Control+Shift+c` never fires, `Control+C` does. Rewrites each
+/// comma-separated binding that combines Shift with a letter that way.
+fn rofi_keys(keys: &str) -> String {
+    keys.split(',').map(rofi_key).collect::<Vec<_>>().join(",")
+}
+
+fn rofi_key(key: &str) -> String {
+    let parts: Vec<&str> = key.split('+').collect();
+    let Some((last, mods)) = parts.split_last() else {
+        return key.to_string();
+    };
+    let letter = last.len() == 1 && last.chars().all(|c| c.is_ascii_alphabetic());
+    if !letter || !mods.contains(&"Shift") {
+        return key.to_string();
+    }
+    let upper = last.to_ascii_uppercase();
+    mods.iter()
+        .copied()
+        .filter(|m| *m != "Shift")
+        .chain(std::iter::once(upper.as_str()))
+        .collect::<Vec<_>>()
+        .join("+")
 }
 
 /// Quoting understood by `g_shell_parse_argv`, which rofi uses for `-modi` commands.
@@ -258,6 +286,20 @@ mod tests {
             );
         }
         assert_eq!(parse_result("garbage"), Choice::Cancel);
+    }
+
+    #[test]
+    fn shift_letter_becomes_uppercase() {
+        for (key, rofi) in [
+            ("Control+Shift+c", "Control+C"),
+            ("Shift+Alt+p", "Alt+P"),
+            ("Control+Shift+Return", "Control+Shift+Return"),
+            ("Alt+Return", "Alt+Return"),
+            ("Control+c", "Control+c"),
+            ("Control+Shift+c,Alt+Shift+x", "Control+C,Alt+X"),
+        ] {
+            assert_eq!(rofi_keys(key), rofi);
+        }
     }
 
     #[test]
